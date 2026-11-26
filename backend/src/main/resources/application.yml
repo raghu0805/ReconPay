@@ -1,0 +1,71 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: ReconPay
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/reconpay;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;AUTO_SERVER=TRUE}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+    driver-class-name: ${DB_DRIVER:org.h2.Driver}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+reconpay:
+  jwt:
+    secret: ${JWT_SECRET:reconpay-local-dev-secret-change-in-production-32bytes!}
+    ttl-seconds: ${JWT_TTL_SECONDS:86400}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8081,http://127.0.0.1:8081,http://localhost:19006,http://localhost:3000}
+  demo-seed:
+    enabled: ${RECONPAY_DEMO_SEED:true}
+  otp:
+    demo-echo: ${RECONPAY_OTP_DEMO_ECHO:false}
+    provider: ${RECONPAY_OTP_PROVIDER:auto}
+    country-code: ${RECONPAY_OTP_COUNTRY_CODE:+91}
+    twilio:
+      account-sid: ${TWILIO_ACCOUNT_SID:}
+      auth-token: ${TWILIO_AUTH_TOKEN:}
+      from-number: ${TWILIO_FROM_NUMBER:}
+      messaging-service-sid: ${TWILIO_MESSAGING_SERVICE_SID:}
+    httpsms:
+      api-url: ${HTTPSMS_API_URL:https://api.httpsms.com/v1/messages/send}
+      api-key: ${HTTPSMS_API_KEY:}
+      from-number: ${HTTPSMS_FROM_NUMBER:}
+    fast2sms:
+      api-url: ${FAST2SMS_API_URL:https://www.fast2sms.com/dev/bulkV2}
+      api-key: ${FAST2SMS_API_KEY:}
+      route: ${FAST2SMS_ROUTE:q}
+      sender-id: ${FAST2SMS_SENDER_ID:}
+      template-id: ${FAST2SMS_TEMPLATE_ID:}
+    textbelt:
+      api-url: ${TEXTBELT_API_URL:https://textbelt.com/text}
+      api-key: ${TEXTBELT_API_KEY:}
+    traccar:
+      url: ${TRACCAR_SMS_URL:}
+      api-key: ${TRACCAR_SMS_KEY:}
+      fallback-url: ${TRACCAR_SMS_FALLBACK_URL:}
+      fallback-key: ${TRACCAR_SMS_FALLBACK_KEY:}
+      slot: ${TRACCAR_SMS_SLOT:}
+    webhook:
+      url: ${RECONPAY_OTP_WEBHOOK_URL:}
+      auth-header: ${RECONPAY_OTP_WEBHOOK_AUTH:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

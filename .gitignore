@@ -1,0 +1,13 @@
+node_modules/
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+backend/build/
+backend/.gradle/
+backend/data/
+test-results/
+playwright-report/
+.DS_Store
+*.log
+.env
+backend/.env

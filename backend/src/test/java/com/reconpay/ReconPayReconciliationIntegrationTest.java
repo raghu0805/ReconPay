@@ -369,13 +369,13 @@ class ReconPayReconciliationIntegrationTest {
         assertEquals(0, new BigDecimal("10000.00").compareTo(fetchBalance(vikramToken)));
         assertEquals(0, new BigDecimal("340.00").compareTo(fetchBalance(arunToken)));
 
-        // Direct P2P transfer triggers real-time notification:created WebSocket push to recipient
+        // Direct QR/Scan & Pay P2P transfer triggers real-time notification:created WebSocket push to recipient
         priyaEvents.clear();
         callApi(
             HttpMethod.POST,
             "/transfers/p2p",
             arunToken,
-            Map.of("recipientIdentifier", "9111111102", "amount", 10.00, "pin", "1234", "note", "Snack"),
+            Map.of("recipientIdentifier", "9111111102", "amount", 10.00, "pin", "1234", "note", "Snack", "paymentMethod", "SCAN_PAY"),
             UUID.randomUUID().toString()
         );
         boolean priyaGotP2pNotif = false;

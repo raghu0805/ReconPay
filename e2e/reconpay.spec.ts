@@ -146,28 +146,91 @@ test.describe('ReconPay GPay UI + Java Backend E2E', () => {
     await verifyBalanceOnDedicatedPage(arunPage, '10,000.00', true);
     await verifyBalanceOnDedicatedPage(priyaPage, '10,000.00');
 
-    console.log('Step 3: P2P transfer + GPay UX checks');
+    console.log('Step 3: First-time ₹1 limit, receiver verification, and real-time unlock for P2P transfer');
     await arunPage.getByTestId('action-pay-phone').click();
     await arunPage.getByTestId('pay-contact-9876543216').click();
     await expect(arunPage.getByTestId('pay-verified-recipient')).toContainText('Banking name: Eswar');
+    await expect(arunPage.getByTestId('pay-trust-banner')).toContainText(
+      'First-time limit: ₹1.00 max to Eswar',
+      { timeout: 10000 }
+    );
+
+    // First-time manual payment > ₹1 must be blocked until ₹1 trial + receiver verification
     await arunPage.getByTestId('pay-preset-500').click();
     await expect(arunPage.getByTestId('pay-amount-input')).toHaveValue('500');
     await arunPage.getByTestId('pay-amount-input').fill('250');
+    await arunPage.getByTestId('pay-continue-btn').click();
+    await expect(arunPage.getByTestId('pay-error-box')).toContainText('capped at ₹1.00');
+
+    // Pay ₹1.00 verification trial first
+    await arunPage.getByTestId('pay-preset-1').click();
+    await expect(arunPage.getByTestId('pay-amount-input')).toHaveValue('1');
+    await arunPage.getByTestId('pay-note-input').fill('Trial verification');
+    await arunPage.getByTestId('pay-continue-btn').click();
+    await enterUpiPin(arunPage, '1234');
+    await expect(arunPage.getByTestId('p2p-success-screen')).toBeVisible({ timeout: 15000 });
+    await expect(arunPage.getByTestId('payment-success-badge')).toBeVisible();
+    await expect(arunPage.getByTestId('payment-confetti-0')).toBeAttached();
+    await expect(arunPage.getByTestId('payment-success-amount')).toContainText('1.00', {
+      timeout: 5000,
+    });
+
+    // Recipient Eswar receives instant verification request popup + pending banner
+    await expect(priyaPage.getByTestId('realtime-toast-banner')).toBeVisible({ timeout: 10000 });
+    await expect(priyaPage.getByTestId('realtime-toast-title')).toContainText(
+      'Verify first-time sender'
+    );
+    await expect(priyaPage.getByTestId('realtime-toast-body')).toContainText('Prasanna sent');
+    await priyaPage.getByTestId('realtime-toast-dismiss').click();
+
+    await arunPage.getByTestId('p2p-done-btn').click();
+
+    // Confirm additional manual payments remain locked until Eswar approves Prasanna
+    await arunPage.getByTestId('action-pay-phone').click();
+    await arunPage.getByTestId('pay-contact-9876543216').click();
+    await expect(arunPage.getByTestId('pay-trust-banner')).toContainText(
+      "Awaiting Eswar's authenticity approval",
+      { timeout: 10000 }
+    );
+    await arunPage.getByTestId('pay-amount-input').fill('249');
+    await arunPage.getByTestId('pay-continue-btn').click();
+    await expect(arunPage.getByTestId('pay-error-box')).toContainText('Waiting for Eswar to verify');
+
+    // Receiver Eswar verifies Prasanna as authentic right from Home banner
+    await expect(priyaPage.getByTestId('verify-banner-9876543215')).toBeVisible({ timeout: 10000 });
+    await priyaPage.getByTestId('verify-sender-btn-9876543215').click();
+    await expect(priyaPage.getByTestId('verify-banner-9876543215')).toHaveCount(0, {
+      timeout: 10000,
+    });
+    await expect(priyaPage.getByTestId('realtime-toast-banner')).toBeVisible({ timeout: 10000 });
+    await expect(priyaPage.getByTestId('realtime-toast-title')).toContainText('Prasanna verified');
+    await priyaPage.getByTestId('realtime-toast-dismiss').click();
+
+    // Sender Prasanna receives instant approval popup & Pay screen unlocks without reload
+    await expect(arunPage.getByTestId('realtime-toast-banner')).toBeVisible({ timeout: 10000 });
+    await expect(arunPage.getByTestId('realtime-toast-title')).toContainText('Sender verified!');
+    await arunPage.getByTestId('realtime-toast-dismiss').click();
+    await expect(arunPage.getByTestId('pay-trust-banner')).toContainText(
+      'Verified authentic by Eswar',
+      { timeout: 10000 }
+    );
+
+    // Send larger amount (₹249.00) now that sender is verified authentic
     await arunPage.getByTestId('pay-note-input').fill('Coffee treat');
     await arunPage.getByTestId('pay-continue-btn').click();
     await enterUpiPin(arunPage, '1234');
     await expect(arunPage.getByTestId('p2p-success-screen')).toBeVisible({ timeout: 15000 });
     await expect(arunPage.getByTestId('payment-success-badge')).toBeVisible();
     await expect(arunPage.getByTestId('payment-confetti-0')).toBeAttached();
-    await expect(arunPage.getByTestId('payment-success-amount')).toContainText('250.00', {
+    await expect(arunPage.getByTestId('payment-success-amount')).toContainText('249.00', {
       timeout: 5000,
     });
 
-    // Recipient Eswar receives an instant in-app notification popup without reloading
+    // Recipient Eswar receives instant popup for ₹249.00 without reloading
     await expect(priyaPage.getByTestId('realtime-toast-banner')).toBeVisible({ timeout: 10000 });
     await expect(priyaPage.getByTestId('realtime-toast-title')).toContainText('Money received');
     await expect(priyaPage.getByTestId('realtime-toast-body')).toContainText('Prasanna sent you');
-    await expect(priyaPage.getByTestId('realtime-toast-body')).toContainText('250.00');
+    await expect(priyaPage.getByTestId('realtime-toast-body')).toContainText('249.00');
     await priyaPage.getByTestId('realtime-toast-dismiss').click();
 
     await arunPage.getByTestId('p2p-done-btn').click();
@@ -304,13 +367,14 @@ test.describe('ReconPay GPay UI + Java Backend E2E', () => {
     });
     await verifyBalanceOnDedicatedPage(priyaPage, '10,250.00');
 
-    console.log('Step 8: Logout strictly via Profile screen');
+    console.log('Step 8: Profile QR check + Logout strictly via Profile screen');
     await arunPage.goto('/');
     await expect(arunPage.getByTestId('home-profile-btn')).toBeVisible({ timeout: 10000 });
     await arunPage.getByTestId('home-profile-btn').click();
     await expect(arunPage.getByTestId('profile-user-name')).toHaveText('Prasanna', {
       timeout: 10000,
     });
+    await expect(arunPage.getByTestId('profile-upi-qr')).toBeVisible();
     await arunPage.getByTestId('profile-logout-btn').click();
     await expect(arunPage.getByTestId('request-otp-btn')).toBeVisible({ timeout: 10000 });
 
@@ -444,6 +508,32 @@ test.describe('ReconPay GPay UI + Java Backend E2E', () => {
     await expect(page.getByTestId('home-user-name')).toHaveText('Kiran Dev', {
       timeout: 15000,
     });
+
+    // Scan & Pay bypasses the ₹1 first-time cap on a brand-new recipient
+    await page.getByTestId('action-scan-pay').click();
+    await page.getByTestId('scan-tab-myqr').click();
+    await expect(page.getByTestId('my-upi-qr-card')).toBeVisible({ timeout: 10000 });
+    await page.getByTestId('scan-tab-scanner').click();
+    await expect(page.getByTestId('scan-friend-qr-9876543217')).toBeVisible({ timeout: 10000 });
+    await page.getByTestId('scan-friend-qr-9876543217').click();
+
+    await expect(page.getByTestId('pay-scan-mode-badge')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('pay-trust-banner')).toHaveCount(0);
+    await page.getByTestId('pay-amount-input').fill('150');
+    await page.getByTestId('pay-continue-btn').click();
+    await enterUpiPin(page, '8642');
+    await expect(page.getByTestId('p2p-success-screen')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('payment-success-amount')).toContainText('150.00', {
+      timeout: 5000,
+    });
+    await page.getByTestId('p2p-done-btn').click();
+
+    await page.getByTestId('action-check-balance').click();
+    await enterUpiPin(page, '8642');
+    await expect(page.getByTestId('balance-page-amount')).toContainText('9,850.00', {
+      timeout: 10000,
+    });
+    await page.getByTestId('balance-done-btn').click();
 
     expect(pageErrors).toEqual([]);
     await ctx.close();

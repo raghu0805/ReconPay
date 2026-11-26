@@ -1,5 +1,6 @@
 package com.reconpay;
 
+import com.reconpay.config.DatabaseUrlNormalizer;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -7,13 +8,19 @@ import java.nio.file.Path;
 import java.util.List;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.event.ApplicationEnvironmentPreparedEvent;
+import org.springframework.context.ApplicationListener;
 
 @SpringBootApplication
 public class ReconPayApplication {
 
 	public static void main(String[] args) {
 		loadDotEnvIfPresent();
-		SpringApplication.run(ReconPayApplication.class, args);
+		SpringApplication app = new SpringApplication(ReconPayApplication.class);
+		app.addListeners((ApplicationListener<ApplicationEnvironmentPreparedEvent>) event ->
+			DatabaseUrlNormalizer.apply(event.getEnvironment())
+		);
+		app.run(args);
 	}
 
 	private static void loadDotEnvIfPresent() {

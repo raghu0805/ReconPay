@@ -3,7 +3,13 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/ReconPay}
     username: ${DB_USER:postgres}
     password: ${DB_PASSWORD:postgres}
-    driver-class-name: org.postgresql.Driver
+    driver-class-name: ${DB_DRIVER:org.postgresql.Driver}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:5}
+      minimum-idle: ${DB_POOL_MIN_IDLE:1}
+      connection-timeout: 15000
+      max-lifetime: 240000
+      keepalive-time: 60000
   flyway:
     create-schemas: true
     default-schema: ${DB_SCHEMA:public}

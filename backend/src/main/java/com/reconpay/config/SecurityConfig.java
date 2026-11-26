@@ -3,7 +3,9 @@ package com.reconpay.config;
 import com.reconpay.common.ApiEnvelope;
 import com.reconpay.security.JwtAuthFilter;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.Arrays;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
@@ -25,10 +27,30 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
     private final ObjectMapper objectMapper;
+    private final List<String> allowedOriginPatterns;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter, ObjectMapper objectMapper) {
+    public SecurityConfig(
+        JwtAuthFilter jwtAuthFilter,
+        ObjectMapper objectMapper,
+        @Value("${reconpay.cors.allowed-origins:http://localhost:*,http://127.0.0.1:*,http://192.168.*:*,http://10.*:*,http://172.*:*}")
+        String allowedOrigins
+    ) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.objectMapper = objectMapper;
+        this.allowedOriginPatterns = parseOriginPatterns(allowedOrigins);
+    }
+
+    private static List<String> parseOriginPatterns(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return List.of("http://localhost:*", "http://127.0.0.1:*");
+        }
+        List<String> parsed = Arrays.stream(raw.split(","))
+            .map(String::trim)
+            .filter(origin -> !origin.isEmpty())
+            .toList();
+        return parsed.isEmpty()
+            ? List.of("http://localhost:*", "http://127.0.0.1:*")
+            : parsed;
     }
 
     @Bean
@@ -70,13 +92,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOriginPatterns(List.of(
-            "http://localhost:*",
-            "http://127.0.0.1:*",
-            "http://192.168.*:*",
-            "http://10.*:*",
-            "http://172.*:*"
-        ));
+        config.setAllowedOriginPatterns(allowedOriginPatterns);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key"));
         config.setAllowCredentials(false);

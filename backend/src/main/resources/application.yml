@@ -1,5 +1,5 @@
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${SERVER_PORT:${PORT:8080}}
 
 spring:
   application:
@@ -29,7 +29,7 @@ reconpay:
     secret: ${JWT_SECRET:reconpay-local-dev-secret-change-in-production-32bytes!}
     ttl-seconds: ${JWT_TTL_SECONDS:86400}
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8081,http://127.0.0.1:8081,http://localhost:19006,http://localhost:3000}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*,http://192.168.*:*,http://10.*:*,http://172.*:*}
   demo-seed:
     enabled: ${RECONPAY_DEMO_SEED:true}
   otp:
